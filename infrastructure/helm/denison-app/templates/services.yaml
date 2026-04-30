@@ -1,0 +1,48 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: denison-backend
+  labels:
+    app: denison-backend
+spec:
+  type: ClusterIP
+  selector:
+    app: denison-backend
+  ports:
+    - name: http
+      port: 4000
+      targetPort: 4000
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: denison-frontend
+  labels:
+    app: denison-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: denison-frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: denison-agent
+  labels:
+    app: denison-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: denison-agent
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+      protocol: TCP

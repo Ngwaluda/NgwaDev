@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sidebar-width: 220px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  @apply bg-gray-50 text-gray-900 antialiased;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { @apply bg-transparent; }
+::-webkit-scrollbar-thumb { @apply bg-gray-300 rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-gray-400; }
+
+/* Status dots */
+.dot-healthy  { @apply bg-green-500; }
+.dot-degraded { @apply bg-yellow-500; }
+.dot-unhealthy { @apply bg-red-500; }
+.dot-unknown  { @apply bg-gray-400; }
+
+/* Log level colors */
+.log-debug { @apply text-gray-400; }
+.log-info  { @apply text-blue-600; }
+.log-warn  { @apply text-yellow-600; }
+.log-error { @apply text-red-600; }
+.log-fatal { @apply text-red-800 font-semibold; }
+
+/* Status badge variants */
+.badge-success   { @apply bg-green-50 text-green-800 border border-green-200; }
+.badge-failed    { @apply bg-red-50 text-red-800 border border-red-200; }
+.badge-running   { @apply bg-blue-50 text-blue-800 border border-blue-200; }
+.badge-pending   { @apply bg-gray-100 text-gray-600 border border-gray-200; }
+.badge-rollback  { @apply bg-purple-50 text-purple-800 border border-purple-200; }
+.badge-healthy   { @apply bg-green-50 text-green-800 border border-green-200; }
+.badge-degraded  { @apply bg-yellow-50 text-yellow-800 border border-yellow-200; }
+.badge-unhealthy { @apply bg-red-50 text-red-800 border border-red-200; }
+.badge-critical  { @apply bg-red-50 text-red-800 border border-red-200; }
+.badge-warning   { @apply bg-yellow-50 text-yellow-800 border border-yellow-200; }
+.badge-info      { @apply bg-blue-50 text-blue-800 border border-blue-200; }
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+}

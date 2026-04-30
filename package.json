@@ -1,0 +1,27 @@
+{
+  "name": "denison",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Denison — AI-Powered Observability & Deployment Platform",
+  "scripts": {
+    "dev": "docker-compose up --build",
+    "down": "docker-compose down",
+    "reset": "docker-compose down -v && docker-compose up --build",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "setup": "npm run migrate && npm run seed",
+    "test": "cd backend && npm test && cd ../agent && npm test",
+    "lint": "cd backend && npm run lint && cd ../frontend && npm run lint",
+    "logs:back": "docker-compose logs -f backend",
+    "logs:agent": "docker-compose logs -f agent",
+    "logs:front": "docker-compose logs -f frontend",
+    "shell:db": "docker-compose exec postgres psql -U denison -d denison"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "pg": "^8.20.0"
+  }
+}

@@ -1,0 +1,40 @@
+groups:
+  - name: denison_backend
+    rules:
+      - alert: BackendDown
+        expr: up{job="denison-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Denison backend is down"
+          description: "Backend has been unreachable for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{job="denison-backend",status=~"5.."}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP error rate on backend"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: SlowResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="denison-backend"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow backend response times"
+          description: "p95 latency is {{ $value }}s."
+
+  - name: denison_agent
+    rules:
+      - alert: AgentDown
+        expr: up{job="denison-agent"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Denison AI agent is down"
+          description: "AI analysis will be unavailable."

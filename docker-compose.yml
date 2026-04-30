@@ -1,0 +1,195 @@
+version: '3.9'
+
+services:
+  # ─────────────────────────────────────
+  # DATA LAYER
+  # ─────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: denison-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: denison
+      POSTGRES_USER: denison
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-denison_dev_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/models/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U denison"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - denison-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: denison-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-denison_redis_dev}
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--pass", "${REDIS_PASSWORD:-denison_redis_dev}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - denison-net
+
+  # ─────────────────────────────────────
+  # BACKEND API
+  # ─────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: denison-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://denison:${POSTGRES_PASSWORD:-denison_dev_secret}@postgres:5432/denison
+      REDIS_URL: redis://:${REDIS_PASSWORD:-denison_redis_dev}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_dev_only}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-super_secret_refresh_key_dev_only}
+      AGENT_URL: http://agent:5000
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-denison_webhook_secret}
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/scripts:/app/scripts
+    networks:
+      - denison-net
+
+  # ─────────────────────────────────────
+  # AI AGENT
+  # ─────────────────────────────────────
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    container_name: denison-agent
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DATABASE_URL: postgresql://denison:${POSTGRES_PASSWORD:-denison_dev_secret}@postgres:5432/denison
+      REDIS_URL: redis://:${REDIS_PASSWORD:-denison_redis_dev}@redis:6379
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_MODE: ${AI_MODE:-openai}   # openai | local
+      LOCAL_LLM_URL: ${LOCAL_LLM_URL:-http://host.docker.internal:11434}
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./agent/src:/app/src
+      - /app/node_modules
+    networks:
+      - denison-net
+
+  # ─────────────────────────────────────
+  # FRONTEND
+  # ─────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: denison-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_WS_URL: ws://localhost:4000
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-nextauth_dev_secret}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - denison-net
+
+  # ─────────────────────────────────────
+  # OBSERVABILITY (Local Dev)
+  # ─────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    container_name: denison-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    networks:
+      - denison-net
+
+  grafana:
+    image: grafana/grafana:10.3.1
+    container_name: denison-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-denison_grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3001:3000"
+    networks:
+      - denison-net
+
+  # ─────────────────────────────────────
+  # MAIL (Dev Only - MailHog)
+  # ─────────────────────────────────────
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: denison-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    networks:
+      - denison-net
+
+# ─────────────────────────────────────
+# VOLUMES & NETWORKS
+# ─────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  denison-net:
+    driver: bridge

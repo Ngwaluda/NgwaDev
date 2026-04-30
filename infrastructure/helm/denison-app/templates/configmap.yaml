@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: denison-config
+data:
+  ENVIRONMENT: {{ .Values.global.environment | quote }}
+  LOG_LEVEL: {{ if eq .Values.global.environment "prod" }}"info"{{ else }}"debug"{{ end }}
+  AGENT_URL: "http://denison-agent:5000"
+  CORS_ORIGIN: "https://{{ .Values.ingress.host }}"

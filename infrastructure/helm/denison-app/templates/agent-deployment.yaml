@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: denison-agent
+  labels:
+    app: denison-agent
+spec:
+  replicas: {{ .Values.agent.replicaCount }}
+  selector:
+    matchLabels:
+      app: denison-agent
+  template:
+    metadata:
+      labels:
+        app: denison-agent
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: agent
+          image: {{ .Values.global.registry }}/{{ .Values.agent.image.repository }}:{{ .Values.global.imageTag }}
+          imagePullPolicy: {{ .Values.agent.image.pullPolicy }}
+          ports:
+            - containerPort: 5000
+          env:
+            - name: NODE_ENV
+              value: {{ .Values.agent.env.NODE_ENV | quote }}
+            - name: PORT
+              value: {{ .Values.agent.env.PORT | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.agent.secretName }}
+          resources:
+            {{- toYaml .Values.agent.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10

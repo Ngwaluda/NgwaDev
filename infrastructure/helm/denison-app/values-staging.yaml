@@ -1,0 +1,23 @@
+global:
+  environment: staging
+
+backend:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  autoscaling:
+    enabled: false
+
+frontend:
+  replicaCount: 1
+
+agent:
+  replicaCount: 1
+
+ingress:
+  host: staging.denison.yourdomain.com

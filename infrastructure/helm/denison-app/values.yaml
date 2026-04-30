@@ -1,0 +1,76 @@
+global:
+  environment: prod
+  imageTag: latest
+  registry: ""   # e.g. 123456789.dkr.ecr.us-east-1.amazonaws.com
+
+backend:
+  replicaCount: 2
+  image:
+    repository: denison-backend
+    pullPolicy: IfNotPresent
+  service:
+    port: 4000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 65
+  env:
+    NODE_ENV: production
+    PORT: "4000"
+  secretName: denison-secrets
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: denison-frontend
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  env:
+    NODE_ENV: production
+    PORT: "3000"
+
+agent:
+  replicaCount: 1
+  image:
+    repository: denison-agent
+    pullPolicy: IfNotPresent
+  service:
+    port: 5000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+  env:
+    NODE_ENV: production
+    PORT: "5000"
+  secretName: denison-secrets
+
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/certificate-arn: ""
+  host: denison.yourdomain.com
+  tlsSecretName: denison-tls
